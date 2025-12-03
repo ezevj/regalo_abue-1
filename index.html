@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hecha de Amor - Feliz Cumple Abuela</title>
+    <style>
+        /* --- ESTILOS GENERALES --- */
+        body {
+            background-color: #050510; /* Fondo espacial muy oscuro */
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            font-family: 'Montserrat', sans-serif, Arial;
+            overflow: hidden;
+        }
+
+        /* --- EL CONTENEDOR MÁGICO --- */
+        #artwork-container {
+            position: relative;
+            /* Ya no forzamos tamaño cuadrado fijo aquí */
+            display: none; /* Oculto al principio */
+            box-shadow: 0 0 30px rgba(255, 105, 180, 0.2);
+            border-radius: 8px;
+            overflow: hidden;
+            background-color: #000;
+            /* Centramos el contenedor */
+            margin: auto;
+        }
+
+        /* --- LA CAPA DE TEXTO --- */
+        .word-cloud {
+            width: 100%;
+            height: 100%;
+            /* Ajustes de tipografía para mejor definición */
+            font-size: 13px; 
+            line-height: 1.1; /* Líneas más juntas para que la imagen se entienda mejor */
+            font-weight: 900; /* Letra MUY gorda para que se vea más foto */
+            text-align: center;
+            word-break: break-word;
+            text-transform: uppercase;
+            padding: 5px;
+            box-sizing: border-box;
+            
+            /* === EL EFECTO DE RECORTE === */
+            background-image: var(--bg-image);
+            /* 'cover' ahora funcionará bien porque el contenedor tendrá la forma correcta */
+            background-size: cover;
+            background-position: center;
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            
+            opacity: 0;
+            transition: opacity 2.5s ease-in-out;
+        }
+
+
+        /* --- BOTÓN Y TÍTULOS --- */
+        h1 {
+            color: #fff;
+            text-shadow: 0 0 10px #ff69b4;
+            margin-bottom: 15px;
+            text-align: center;
+            font-size: 1.8rem;
+            padding: 0 20px;
+        }
+
+        .upload-wrapper { text-align: center; z-index: 100; }
+
+        .btn {
+            background: linear-gradient(45deg, #ff69b4, #ff1493);
+            color: white;
+            border: none;
+            padding: 18px 35px;
+            font-size: 20px;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 5px 20px rgba(255, 20, 147, 0.4);
+            transition: transform 0.3s;
+            font-weight: bold;
+        }
+        .btn:hover { transform: scale(1.05); background: linear-gradient(45deg, #ff1493, #ff69b4); }
+        
+        .footer-msg {
+            position: absolute;
+            bottom: 15px;
+            color: #ff69b4;
+            font-size: 16px;
+            opacity: 0;
+            transition: opacity 2s 2s;
+            text-align: center;
+            width: 100%;
+        }
+
+    </style>
+</head>
+<body>
+
+    <h1 id="mainTitle">Abuela, estás hecha de amor universal</h1>
+
+    <div class="upload-wrapper" id="uploader">
+        <p style="color:#aaa; margin-bottom:15px; font-size: 14px;">(Usa una foto con fondo transparente para mejor resultado)</p>
+        <button class="btn" onclick="document.getElementById('fileInput').click()">
+            ❤️ REVELAR EL SECRETO ❤️
+        </button>
+        <input type="file" id="fileInput" accept="image/*" style="display:none" onchange="handleFile(this)">
+    </div>
+
+    <div id="artwork-container">
+        <div class="word-cloud" id="wordCloud"></div>
+    </div>
+
+    <div class="footer-msg" id="footer">Felices 83 Años - Te queremos en todos los idiomas</div>
+
+
+    <script>
+        // Lista de "Te quiero"
+        const loveWords = [
+            "TE QUIERO", "I LOVE YOU", "JE T'AIME", "TI AMO", "ICH LIEBE DICH", 
+            "EU TE AMO", "MAITE ZAITUT", "T'ESTIMO", "QUÉROTE", "愛してる", 
+            "사랑해", "Я ТЕБЯ ЛЮБЛЮ", "أحبك", "हिंदी", "我爱你",
+            "AMOR", "LOVE", "AMORE", "LIEBE", "♥"
+        ];
+
+        function generateDenseText() {
+            let fullText = "";
+            // Aumenté la cantidad de texto para que sea más denso
+            for (let i = 0; i < 500; i++) {
+                const shuffled = [...loveWords].sort(() => Math.random() - 0.5);
+                // Quitamos los puntos separadores para que quede más compacto y se defina mejor la forma
+                fullText += shuffled.join(" ") + " "; 
+            }
+            return fullText;
+        }
+
+
+        function handleFile(input) {
+            const file = input.files[0];
+            if (!file) return;
+            
+            // Cambiar texto del botón mientras carga
+            document.querySelector('.btn').innerText = "Creando obra de arte...";
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                // Creamos una imagen temporal para leer sus dimensiones reales
+                const img = new Image();
+                img.onload = function() {
+                    crearObraDeArte(e.target.result, img.naturalWidth, img.naturalHeight);
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function crearObraDeArte(imgSrc, naturalWidth, naturalHeight) {
+            document.getElementById('uploader').style.display = 'none';
+            document.getElementById('mainTitle').style.display = 'none';
+            
+            const container = document.getElementById('artwork-container');
+            const wordCloud = document.getElementById('wordCloud');
+            const footer = document.getElementById('footer');
+
+            // --- CÁLCULO DE DIMENSIONES INTELIGENTE ---
+            // Definimos el espacio máximo disponible en pantalla (dejando márgenes)
+            const maxWidth = window.innerWidth * 0.90;
+            const maxHeight = window.innerHeight * 0.80;
+
+            // Calculamos el factor de escala para que la imagen quepa sin deformarse
+            const scaleFactor = Math.min(maxWidth / naturalWidth, maxHeight / naturalHeight);
+            
+            // Aplicamos las nuevas dimensiones al contenedor
+            container.style.width = (naturalWidth * scaleFactor) + "px";
+            container.style.height = (naturalHeight * scaleFactor) + "px";
+            container.style.display = 'block';
+            // -----------------------------------------
+
+            // Aplicar imagen de fondo y texto
+            wordCloud.style.setProperty('--bg-image', `url(${imgSrc})`);
+            wordCloud.innerHTML = generateDenseText();
+
+            // Iniciar animación
+            setTimeout(() => {
+                wordCloud.style.opacity = 1;
+                footer.style.opacity = 1;
+            }, 100);
+        }
+    </script>
+</body>
+</html>
